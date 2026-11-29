@@ -298,18 +298,6 @@ class _RecognitionPageState extends State<RecognitionPage>
         () => ApiService.recognize(_selectedFile!),
         false, // is not from URL
       );
-    } else if (_tabController.index == 1) {
-      if (!_formKey.currentState!.validate()) {
-        return;
-      }
-      setState(() {
-        // clear file input
-        _selectedFile = null;
-      });
-      _executeRecognition(
-        () => ApiService.urlRecognize(_urlController.text.trim()),
-        true, // is from URL
-      );
     } else if (_tabController.index == _recordTabIndex) {
       if (_isRecording) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -335,6 +323,19 @@ class _RecognitionPageState extends State<RecognitionPage>
       _executeRecognition(
         () => ApiService.recordingRecognize(_recordPath!, bytes: _recordBytes),
         false,
+      );
+    } else if (_tabController.index == 1) { 
+      // put to bottom so don't accidentally override the recording pipeline
+      if (!_formKey.currentState!.validate()) {
+        return;
+      }
+      setState(() {
+        // clear file input
+        _selectedFile = null;
+      });
+      _executeRecognition(
+        () => ApiService.urlRecognize(_urlController.text.trim()),
+        true, // is from URL
       );
     }
   }
