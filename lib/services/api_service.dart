@@ -8,6 +8,17 @@ class ApiService {
     'API_BASE_URL',
     defaultValue: 'http://localhost:3000',
   );
+  static const bool _bypassUrlBlock = bool.fromEnvironment(
+    'BYPASS_URL_BLOCK',
+    defaultValue: false,
+  );
+
+  static bool get showUrlTab {
+    if (_bypassUrlBlock) return true;
+
+    final uri = Uri.tryParse(_baseUrl);
+    return uri?.host.toLowerCase() == 'localhost';
+  }
 
   static Future<Map<String, dynamic>> recognize(
       PlatformFile file) async {

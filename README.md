@@ -193,11 +193,16 @@ const String.fromEnvironment(
 > [!NOTE] 
 > If `API_BASE_URL` is not provided, the application automatically connects to `http://localhost:3000`.
 
+The **Stream URL** input tab is shown only when the API host is `localhost`. For non-local or production API URLs, the tab is hidden by default. Set `BYPASS_URL_BLOCK=true` at compile time to show the tab regardless of the API host. This variable defaults to `false`.
+
+This restriction exists because the [Music Detector Backend](https://github.com/Henrycoding-design/Music-Detector-Backend) currently cannot reliably process URL recognition requests from non-local hosting without a residential proxy. Gating the tab keeps the frontend compatible with the backend and prevents displaying a URL input that would not work in that deployment environment. Use the bypass only when the backend deployment has the required proxy support or otherwise supports the URL endpoint.
+
 ### Local Development
 
 ```bash
 flutter run -d chrome \
-  --dart-define=API_BASE_URL=http://localhost:3000
+  --dart-define=API_BASE_URL=http://localhost:3000 \
+  --dart-define=BYPASS_URL_BLOCK=false
 ```
 
 You can also configure this value through `.vscode/launch.json`.
@@ -208,6 +213,15 @@ You can also configure this value through `.vscode/launch.json`.
 flutter build web \
   --release \
   --dart-define=API_BASE_URL=https://your-backend.example.com
+```
+
+To enable the Stream URL tab for a non-local backend:
+
+```bash
+flutter build web \
+  --release \
+  --dart-define=API_BASE_URL=https://your-backend.example.com \
+  --dart-define=BYPASS_URL_BLOCK=true
 ```
 
 ## Getting Started

@@ -64,11 +64,16 @@ class _RecognitionPageState extends State<RecognitionPage>
   late final TabController _tabController;
   bool _isFileHovered = false;
 
+  int get _recordTabIndex => ApiService.showUrlTab ? 2 : 1;
+
   @override
   void initState() {
     super.initState();
     _audioRecorder = AudioRecorder();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(
+      length: ApiService.showUrlTab ? 3 : 2,
+      vsync: this,
+    );
 
     _tabController.addListener(() {
       if (_tabController.indexIsChanging) {
@@ -250,7 +255,7 @@ class _RecognitionPageState extends State<RecognitionPage>
       final String input;
       if (isUrl) {
         input = _urlController.text.trim();
-      } else if (_tabController.index == 2) {
+      } else if (_tabController.index == _recordTabIndex) {
         input = 'Voice Recording (${_recordedSeconds}s)';
       } else {
         input = _selectedFile?.name ?? 'Unknown file';
@@ -305,7 +310,7 @@ class _RecognitionPageState extends State<RecognitionPage>
         () => ApiService.urlRecognize(_urlController.text.trim()),
         true, // is from URL
       );
-    } else if (_tabController.index == 2) {
+    } else if (_tabController.index == _recordTabIndex) {
       if (_isRecording) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -418,15 +423,16 @@ class _RecognitionPageState extends State<RecognitionPage>
           unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
           labelStyle:
               const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-          tabs: const [
+          tabs: [
             Tab(
                 height: 44,
                 icon: Icon(Icons.audio_file_rounded, size: 20),
                 text: "Audio File"),
-            Tab(
-                height: 44,
-                icon: Icon(Icons.link_rounded, size: 20),
-                text: "Stream URL"),
+            if (ApiService.showUrlTab)
+              const Tab(
+                  height: 44,
+                  icon: Icon(Icons.link_rounded, size: 20),
+                  text: "Stream URL"),
             Tab(
                 height: 44,
                 icon: Icon(Icons.mic_rounded, size: 20),
@@ -556,69 +562,71 @@ class _RecognitionPageState extends State<RecognitionPage>
               ),
 
               // TAB 2: Text Form URL Input
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      key: _urlFieldKey,
-                      controller: _urlController,
-                      enabled: !_isLoading,
-                      decoration: InputDecoration(
-                        labelText: "Audio stream or video link URL",
-                        hintText: "https://www.youtube.com/watch?v=...",
-                        prefixIcon: const Icon(Icons.link_rounded),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
+              if (ApiService.showUrlTab)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        key: _urlFieldKey,
+                        controller: _urlController,
+                        enabled: !_isLoading,
+                        decoration: InputDecoration(
+                          labelText: "Audio stream or video link URL",
+                          hintText: "https://www.youtube.com/watch?v=...",
+                          prefixIcon: const Icon(Icons.link_rounded),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          filled: true,
+                          fillColor: theme.colorScheme.surfaceContainerLow,
                         ),
-                        filled: true,
-                        fillColor: theme.colorScheme.surfaceContainerLow,
+                        keyboardType: TextInputType.url,
+                        onChanged: (value) {
+                          _urlTouched = true;
+                          if (_errorMessage != null || _guesses.isNotEmpty) {
+                            setState(() {
+                              _errorMessage = null;
+                              _guesses.clear();
+                            });
+                          }
+                        },
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        validator: (value) {
+                          if (_tabController.index != 1) return null;
+                          if (!_submitted || !_urlTouched) return null;
+                          if (value == null || value.trim().isEmpty) {
+                            return "Please enter a destination web address link.";
+                          }
+                          final uri = Uri.tryParse(value.trim());
+                          if (uri == null ||
+                              !uri.hasAbsolutePath ||
+                              !(uri.scheme == 'http' ||
+                                  uri.scheme == 'https') ||
+                              uri.host.isEmpty) {
+                            return "Please enter a valid HTTP or HTTPS URL.";
+                          }
+                          return null;
+                        },
                       ),
-                      keyboardType: TextInputType.url,
-                      onChanged: (value) {
-                        _urlTouched = true;
-                        if (_errorMessage != null || _guesses.isNotEmpty) {
-                          setState(() {
-                            _errorMessage = null;
-                            _guesses.clear();
-                          });
-                        }
-                      },
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      validator: (value) {
-                        if (_tabController.index != 1) return null;
-                        if (!_submitted || !_urlTouched) return null;
-                        if (value == null || value.trim().isEmpty) {
-                          return "Please enter a destination web address link.";
-                        }
-                        final uri = Uri.tryParse(value.trim());
-                        if (uri == null ||
-                            !uri.hasAbsolutePath ||
-                            !(uri.scheme == 'http' || uri.scheme == 'https') ||
-                            uri.host.isEmpty) {
-                          return "Please enter a valid HTTP or HTTPS URL.";
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "Supports direct sound streams, videos, or shared clouds with duration <= 8 mins.",
-                      style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontSize: 11),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Text(
+                        "Supports direct sound streams, videos, or shared clouds with duration <= 8 mins.",
+                        style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontSize: 11),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
               // TAB 3: Mic Recording Tab
               FormField<String>(
                 autovalidateMode: AutovalidateMode.onUserInteraction,
                 validator: (_) {
-                  if (_tabController.index != 2) return null;
+                  if (_tabController.index != _recordTabIndex) return null;
                   if (!_submitted) return null;
                   if (_isRecording) {
                     return "Recording is in progress. Please wait until at least 15s before stopping.";
