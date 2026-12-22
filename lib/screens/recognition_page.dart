@@ -57,7 +57,7 @@ class _RecognitionPageState extends State<RecognitionPage>
   Uint8List? _recordBytes;
   Timer? _recordTimer;
   int _recordedSeconds = 0;
-  static const int _minRecordSeconds = 15;
+  static const int _minRecordSeconds = 20;
   static const int _maxRecordSeconds = 60;
 
   // To fetch tab index

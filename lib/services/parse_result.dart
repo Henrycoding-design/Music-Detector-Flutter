@@ -12,7 +12,7 @@ class ResultParser {
     final results = json['result'] as List<dynamic>? ?? [];
 
     if (results.isEmpty) {
-      throw Exception('No matches found for uploaded audio.');
+      throw Exception('No matches found for uploaded audio. Retry with louder volume of song or increase duration of the input record.');
     }
 
     final guesses = results.map((item) {
